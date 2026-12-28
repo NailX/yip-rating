@@ -77,14 +77,14 @@
 </table>
 <div id="overlay" onclick="closePanel()"></div>
 <div id="panel"><span class="close" onclick="closePanel()">✕</span><div id="panelBody"></div></div>
-<script src="yip_data.js"></script>
+<script src="yip_data.js?v=20261228"></script>
 <script src="fisher_data.js"></script>
 <script>
 if(typeof DATA==='undefined'){
   window.addEventListener('DOMContentLoaded',()=>{
     document.body.insertAdjacentHTML('afterbegin','<div style="background:#f85149;color:#fff;padding:10px;text-align:center;font-weight:700">⚠️ 行情数据加载失败（网络超时），请刷新重试；手机上可清除浏览器缓存后访问</div>');
   });
-  throw new Error('yip_data.js 未加载');
+  throw new Error('yip_data.js?v=20261228 未加载');
 }
 let sortKey='up', sortDir=-1;
 const certOf = c => { const d=DATA.details[c]; return d&&d.certainty&&d.certainty.stars?d.certainty.stars:0; };
