@@ -77,14 +77,14 @@
 </table>
 <div id="overlay" onclick="closePanel()"></div>
 <div id="panel"><span class="close" onclick="closePanel()">✕</span><div id="panelBody"></div></div>
-<script src="yip_data.js?v=20261228"></script>
+<script src="yip_data.js?v=20261231"></script>
 <script src="fisher_data.js"></script>
 <script>
 if(typeof DATA==='undefined'){
   window.addEventListener('DOMContentLoaded',()=>{
     document.body.insertAdjacentHTML('afterbegin','<div style="background:#f85149;color:#fff;padding:10px;text-align:center;font-weight:700">⚠️ 行情数据加载失败（网络超时），请刷新重试；手机上可清除浏览器缓存后访问</div>');
   });
-  throw new Error('yip_data.js?v=20261228 未加载');
+  throw new Error('yip_data.js?v=20261231 未加载');
 }
 let sortKey='up', sortDir=-1;
 const certOf = c => { const d=DATA.details[c]; return d&&d.certainty&&d.certainty.stars?d.certainty.stars:0; };
@@ -99,7 +99,7 @@ const upCls = v => v==null?'':(v>=25?'up':(v<0?'down':'flat'));
 [...new Set(DATA.stocks.map(s=>s.ind).filter(Boolean))].sort().forEach(i=>{
   const o=document.createElement('option'); o.textContent=i; document.getElementById('fInd').appendChild(o);
 });
-document.getElementById('meta').textContent = `共 ${DATA.count} 只 · 数据更新 ${DATA.updated} · 费雪考核 ${typeof FISHER!=='undefined'?Object.keys(FISHER).length:0} 张（含池外514） · 来源：第一财经壹评级 + 费雪十五要点`;
+document.getElementById('meta').textContent = `共 ${DATA.count} 只 · 数据更新 ${DATA.updated} · 费雪考核 ${typeof FISHER!=='undefined'?Object.keys(FISHER).length:0} 张（含池外${DATA.stocks.filter(s=>s.pool==='out').length}） · 来源：第一财经壹评级 + 费雪十五要点`;
 
 function filtered(){
   const q=document.getElementById('q').value.trim().toLowerCase();
