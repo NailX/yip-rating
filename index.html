@@ -77,15 +77,9 @@
 </table>
 <div id="overlay" onclick="closePanel()"></div>
 <div id="panel"><span class="close" onclick="closePanel()">✕</span><div id="panelBody"></div></div>
-<script src="yip_data.js?v=20270101"></script>
-<script src="fisher_data.js?v=20270101"></script>
 <script>
-if(typeof DATA==='undefined'){
-  window.addEventListener('DOMContentLoaded',()=>{
-    document.body.insertAdjacentHTML('afterbegin','<div style="background:#f85149;color:#fff;padding:10px;text-align:center;font-weight:700">⚠️ 行情数据加载失败（网络超时），请刷新重试；手机上可清除浏览器缓存后访问</div>');
-  });
-  throw new Error('yip_data.js?v=20261231 未加载');
-}
+function startApp(){
+if(typeof DATA==='undefined' || !DATA.stocks) throw new Error('DATA 未就绪');
 let sortKey='up', sortDir=-1;
 const certOf = c => { const d=DATA.details[c]; return d&&d.certainty&&d.certainty.stars?d.certainty.stars:0; };
 const fisherOf = c => (typeof FISHER!=='undefined' && FISHER[c]) || null;
@@ -213,7 +207,53 @@ function openPanel(code){
   document.getElementById('overlay').style.display='block';
 }
 function closePanel(){ document.getElementById('panel').style.display='none'; document.getElementById('overlay').style.display='none'; }
+window.sortBy=sortBy; window.render=render; window.openPanel=openPanel; window.closePanel=closePanel;
 render();
+}
+
+// 非阻塞加载器：优先 jsDelivr 固定 commit（防 Pages 大文件直连断流），12s 超时自动回退本地文件；费雪失败不阻塞主表
+const DATA_COMMIT = '9923445d3d0485de7921f7ab2f09513972ead059';
+const CDN_BASE = 'https://cdn.jsdelivr.net/gh/NailX/yip-rating@' + DATA_COMMIT + '/';
+function injectScript(src, timeoutMs){
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    let settled = false;
+    const timer = setTimeout(() => { if(!settled){ settled = true; try{s.remove();}catch(e){} reject(new Error('加载超时')); } }, timeoutMs);
+    s.src = src; s.async = true;
+    s.onload = () => { if(!settled){ settled = true; clearTimeout(timer); resolve(src); } };
+    s.onerror = () => { if(!settled){ settled = true; clearTimeout(timer); try{s.remove();}catch(e){} reject(new Error('加载失败')); } };
+    (document.head || document.getElementsByTagName('head')[0]).appendChild(s);
+  });
+}
+async function loadDataFile(file, checkFn){
+  const sources = [CDN_BASE + file, './' + file + '?v=20270101'];
+  let lastErr = null, usedUrl = '';
+  for(const u of sources){
+    try{
+      await injectScript(u, u.startsWith('http') ? 12000 : 25000);
+      if(checkFn()){ usedUrl = u; return u; }
+    }catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error(file + ' 未就绪');
+}
+(async()=>{
+  const meta = document.getElementById('meta');
+  meta.textContent = '正在加载估值数据（优先 jsDelivr CDN，12秒无响应自动回退本地源）…';
+  let dataUsed = '';
+  try{
+    dataUsed = await loadDataFile('yip_data.js', () => typeof DATA !== 'undefined' && Array.isArray(DATA.stocks));
+  }catch(e){
+    meta.innerHTML = '<span style="color:#f85149">⚠️ 行情数据加载失败（CDN与本地源均未成功），请点右侧按钮重试</span> <button onclick="location.reload()" style="margin-left:8px;padding:2px 10px;background:#161b22;color:#58a6ff;border:1px solid #30363d;border-radius:4px;cursor:pointer">重新加载</button>';
+    return;
+  }
+  let fishOk = true;
+  try{
+    await loadDataFile('fisher_data.js', () => typeof FISHER !== 'undefined');
+  }catch(e){ fishOk = false; }
+  startApp();
+  if(!fishOk) meta.textContent += ' · ⚠️ 费雪卡片暂未加载成功，可刷新重试';
+  else if(dataUsed.startsWith('http')) meta.textContent += ' · CDN加速加载';
+})();
 </script>
 </body>
 </html>
