@@ -54,7 +54,7 @@
   <div class="controls">
     <input id="q" placeholder="搜索 名称 / 代码 / 行业…" oninput="render()">
     <select id="fStatus" onchange="render()">
-      <option value="">估值状态(全部)</option><option>严重低估</option><option>低估</option><option>偏低估</option><option>合理估值</option><option>偏高估</option><option>高估</option><option>严重高估</option>
+      <option value="">估值状态(全部)</option><option>严重低估</option><option>低估</option><option>偏低估</option><option>合理估值</option><option>偏高估</option><option>高估</option><option>严重高估</option><option>A·双优核心</option><option>B·深度折价</option><option>C·含增长有空间</option><option>D·接近合理</option><option>E·增长已透支</option>
     </select>
     <select id="fCert" onchange="render()">
       <option value="0">确定性(全部)</option><option value="4.5">≥4.5⭐</option><option value="4">≥4⭐</option><option value="3.5">≥3.5⭐</option><option value="3">≥3⭐</option>
@@ -77,8 +77,8 @@
 </table>
 <div id="overlay" onclick="closePanel()"></div>
 <div id="panel"><span class="close" onclick="closePanel()">✕</span><div id="panelBody"></div></div>
-<script src="yip_data.js?v=20261231"></script>
-<script src="fisher_data.js"></script>
+<script src="yip_data.js?v=20270101"></script>
+<script src="fisher_data.js?v=20270101"></script>
 <script>
 if(typeof DATA==='undefined'){
   window.addEventListener('DOMContentLoaded',()=>{
@@ -150,6 +150,8 @@ function openPanel(code){
   // ---- 池外（费雪十五要点）精简面板 ----
   if(s && s.pool==='out'){
     const f=fisherOf(code);
+    const gwCollV=(lbl)=>{const r=(f&&f.coll||[]).find(x=>x[0]===lbl);return r?r[1]:''};
+    const gwEpvStr=gwCollV('零增长EPV'), gwGvStr=gwCollV('含增长价值GV');
     const fvCls = v => v[0]==='✓'?'#3fb950':(v[0]==='✗'?'#f85149':'#d29922');
     const fishHtml = f ? `
     <div class="sec"><h3>🎯 费雪十五要点考核（${f.date}）</h3>
@@ -164,10 +166,10 @@ function openPanel(code){
     </div>` : '<div class="sec"><h3>🎯 费雪十五要点考核</h3><p style="color:#484f58">（暂无卡片）</p></div>';
     document.getElementById('panelBody').innerHTML = `
     <h2>${s.n} <span style="font-size:13px;color:#8b949e">${code}</span></h2>
-    <div class="sub">${s.ind} · 池外·费雪十五要点 ${s.d} · 最新市值 ${s.mc?s.mc.toLocaleString():'—'}亿${s.up!=null?' · 安全垫 '+s.up.toFixed(0)+'%':''} · <span style="color:#d29922">${s.ddm_s||''}</span></div>
+    <div class="sub">${s.ind} · 池外·费雪+Greenwald ${s.d} · 最新市值 ${s.mc?s.mc.toLocaleString():'—'}亿${gwEpvStr?' · EPV '+gwEpvStr+'亿(GV '+(gwGvStr||'—')+'亿)':''}${s.up!=null?' · GV安全垫 '+(s.up>0?'+':'')+s.up.toFixed(1)+'%':''} · <span style="color:#d29922">${s.ddm_s||''}</span></div>
     <div class="sec"><h3>核心结论</h3><p>${s.concl||'—'}</p></div>
     ${fishHtml}
-    <div class="sec"><h3>说明</h3><p style="color:#8b949e;font-size:12px">该标的未纳入壹评级428只池（无壹评级DDM/动态估值/四维评级/确定性星级）。上方费雪十五要点为本地Greenwald模型+人工取证考证，市值基准日 2026-12-11；安全垫 = 含增长估值GV/EPV相对市值空间（负值为高估）。</p></div>`;
+    <div class="sec"><h3>说明</h3><p style="color:#8b949e;font-size:12px">该标的未纳入壹评级池内（无壹评级DDM/动态估值/四维评级/确定性星级）。上方费雪十五要点为本地Greenwald模型(AV/EPV/EPV_floor/GV)+人工取证；市值基准日：2027-01-01核查批次为2026-12-31收盘，其余批次见核查日期；安全垫 = 含增长估值GV（无增长溢价时等于EPV）相对市值空间，非壹评级DDM空间。</p></div>`;
     document.getElementById('panel').style.display='block';
     document.getElementById('overlay').style.display='block';
     return;
