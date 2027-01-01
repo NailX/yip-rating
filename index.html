@@ -5,16 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>壹评级估值库 · 在线查询</title>
 <style>
+  :root { --hh: 118px; }
   * { margin:0; padding:0; box-sizing:border-box; }
   body { background:#0d1117; color:#c9d1d9; font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; font-size:14px; }
-  header { padding:16px 20px; border-bottom:1px solid #21262d; position:sticky; top:0; background:#0d1117; z-index:10; }
-  h1 { font-size:18px; color:#58a6ff; }
-  .sub { color:#8b949e; font-size:12px; margin-top:4px; }
-  .controls { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
-  input, select { background:#161b22; border:1px solid #30363d; color:#c9d1d9; border-radius:6px; padding:6px 10px; font-size:13px; }
-  input { flex:1; min-width:160px; }
+  header { padding:16px 20px 12px; border-bottom:1px solid #21262d; position:sticky; top:0; background:#0d1117; z-index:10; }
+  h1 { font-size:18px; color:#58a6ff; display:inline-block; margin-right:12px; }
+  .linkbtn { background:none; border:1px solid #30363d; color:#58a6ff; border-radius:5px; padding:2px 8px; font-size:12px; cursor:pointer; vertical-align:middle; }
+  .sub { color:#8b949e; font-size:12px; margin-top:5px; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+  input, select, button.pg { background:#161b22; border:1px solid #30363d; color:#c9d1d9; border-radius:6px; padding:6px 10px; font-size:13px; }
+  button.pg { cursor:pointer; }
+  button.pg:disabled { opacity:0.4; cursor:default; }
+  input { flex:1; min-width:200px; }
   table { width:100%; border-collapse:collapse; }
-  th { position:sticky; top:118px; background:#161b22; padding:8px 6px; text-align:right; font-size:12px; color:#8b949e; cursor:pointer; user-select:none; white-space:nowrap; border-bottom:1px solid #30363d; }
+  th { position:sticky; top:var(--hh); background:#161b22; padding:8px 6px; text-align:right; font-size:12px; color:#8b949e; cursor:pointer; user-select:none; white-space:nowrap; border-bottom:1px solid #30363d; z-index:5; }
   th:first-child, td:first-child { text-align:left; padding-left:16px; }
   th:nth-child(2), td:nth-child(2) { text-align:left; }
   td { padding:7px 6px; text-align:right; border-bottom:1px solid #21262d; white-space:nowrap; }
@@ -24,12 +28,16 @@
   .down { color:#f85149; font-weight:700; }
   .flat { color:#d29922; }
   .star { color:#d29922; }
+  .tag { display:inline-block; font-size:10px; color:#8b949e; background:#161b22; border:1px solid #30363d; border-radius:3px; padding:0 3px; margin-left:3px; vertical-align:middle; }
+  .oldtag { color:#d29922; border-color:#6e5816; background:#2d2206; }
   .badge { display:inline-block; padding:1px 6px; border-radius:4px; font-size:11px; }
   .b-low { background:#0d2818; color:#3fb950; }
   .b-mid { background:#2d2206; color:#d29922; }
   .b-high { background:#3d1418; color:#f85149; }
+  .b-gw { background:#122c44; color:#58a6ff; }
+  #pager { display:flex; justify-content:center; align-items:center; gap:12px; padding:14px; color:#8b949e; font-size:12px; flex-wrap:wrap; }
   #overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:100; }
-  #panel { position:fixed; top:0; right:0; width:min(560px,100%); height:100%; background:#0d1117; border-left:1px solid #30363d; overflow-y:auto; padding:20px; z-index:101; display:none; }
+  #panel { position:fixed; top:0; right:0; width:min(580px,100%); height:100%; background:#0d1117; border-left:1px solid #30363d; overflow-y:auto; padding:20px; z-index:101; display:none; }
   #panel h2 { color:#58a6ff; font-size:17px; margin-bottom:4px; }
   #panel .close { position:absolute; top:14px; right:16px; cursor:pointer; color:#8b949e; font-size:20px; }
   .sec { margin-top:16px; }
@@ -37,143 +45,272 @@
   .sec p, .sec li { font-size:12.5px; line-height:1.7; color:#adbac7; }
   .sec ul { padding-left:18px; }
   .mini { width:100%; font-size:11.5px; }
-  .mini th { position:static; font-size:11px; padding:4px; }
-  .mini td { font-size:11.5px; padding:4px; }
+  .mini th { position:static; font-size:11px; padding:4px; top:0; }
+  .mini td { font-size:11.5px; padding:4px; white-space:normal; }
   .cert-stars { font-size:16px; color:#d29922; }
+  .kv { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:6px; }
+  .kv > div { background:#161b22; border:1px solid #21262d; border-radius:6px; padding:8px 10px; }
+  .kv .k { font-size:11px; color:#8b949e; }
+  .kv .v { font-size:15px; font-weight:700; margin-top:2px; color:#e6edf3; }
+  #legendPanel { display:none; position:fixed; top:10vh; left:50%; transform:translateX(-50%); width:min(720px,94%); max-height:80vh; overflow-y:auto; background:#161b22; border:1px solid #30363d; border-radius:8px; padding:20px 24px; z-index:120; font-size:13px; line-height:1.8; color:#c9d1d9; }
+  #legendPanel li { margin-left:18px; margin-bottom:6px; }
   @media (max-width:760px) {
     th, td { font-size:11.5px; padding:5px 3px; }
     .hide-m { display:none; }
-    th { top:132px; }
+    th:first-child, td:first-child { padding-left:6px; }
   }
 </style>
 </head>
 <body>
-<header>
-  <h1>📊 壹评级估值库</h1>
-  <div class="sub" id="meta"></div>
+<header id="topbar">
+  <h1>📊 壹评级估值库</h1><button class="linkbtn" onclick="toggleLegend()">口径说明</button>
+  <div class="sub" id="meta">正在初始化…</div>
   <div class="controls">
-    <input id="q" placeholder="搜索 名称 / 代码 / 行业…" oninput="render()">
-    <select id="fStatus" onchange="render()">
+    <input id="q" placeholder="搜索 名称 / 代码 / 行业（空格分隔可多选对比，如：神火 春立）">
+    <select id="poolSel" onchange="onFilterChange()">
+      <option value="">池别(全部)</option><option value="in">仅池内壹评级</option><option value="out">仅池外(费雪/GW)</option>
+    </select>
+    <select id="fStatus" onchange="onFilterChange()" title="池内为按12-31最新市值重算空间对应档位，悬停原标签可查看报告原始状态；池外为Greenwald分层">
       <option value="">估值状态(全部)</option><option>严重低估</option><option>低估</option><option>偏低估</option><option>合理估值</option><option>偏高估</option><option>高估</option><option>严重高估</option><option>A·双优核心</option><option>B·深度折价</option><option>C·含增长有空间</option><option>D·接近合理</option><option>E·增长已透支</option>
     </select>
-    <select id="fCert" onchange="render()">
+    <select id="fCert" onchange="onFilterChange()" title="仅对池内壹评级报告有效，池外股无壹评级确定性星级">
       <option value="0">确定性(全部)</option><option value="4.5">≥4.5⭐</option><option value="4">≥4⭐</option><option value="3.5">≥3.5⭐</option><option value="3">≥3⭐</option>
     </select>
-    <select id="fInd" onchange="render()"><option value="">行业(全部)</option></select>
-    <select id="fFish" onchange="render()">
-      <option value="">费雪(全部)</option><option value="1">已考核</option><option value="10">≥10✓</option><option value="12">≥12✓</option><option value="-1">有✗地雷</option><option value="out">仅池外(费)</option>
+    <select id="fInd" onchange="onFilterChange()"><option value="">行业(全部)</option></select>
+    <select id="fFish" onchange="onFilterChange()">
+      <option value="">费雪(全部)</option><option value="1">已考核</option><option value="10">≥10✓</option><option value="12">≥12✓</option><option value="-1">有✗地雷</option>
+    </select>
+    <select id="pageSize" onchange="onFilterChange()">
+      <option value="200">每页200</option><option value="500">每页500</option><option value="1000">每页1000</option><option value="0">全部显示</option>
     </select>
   </div>
 </header>
+<div id="legendPanel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <b style="color:#58a6ff">📖 估值口径与列说明</b>
+    <span class="linkbtn" onclick="toggleLegend(false)">关闭 ✕</span>
+  </div>
+  <ul>
+    <li><b>三列估值口径（列表「估值(亿)」右上角小角标区分）</b>：<span class="tag">DDM</span> 池内壹评级现金流折现目标市值；<span class="tag">PB</span> 11只银行/保险的市净率或分部估值目标市值（报告以「动态估值」栏给出目标值）；<span class="tag">GV</span> 池外费雪卡 Greenwald 含增长价值（含增长估值；ROIC低于资本成本时等于零增长EPV）。</li>
+    <li><b>「上行空间」全部按 2026-12-31 最新收盘市值实时重算</b>（模型目标市值 ÷ 最新市值 − 1）。池外旧卡碰撞表文字中的安全垫基于卡片制作日（多数为 2026-12-11）市值，列表和面板顶部已统一重算到最新市值，横向比较更公平；原报告发布时的空间见详情页对照卡。</li>
+    <li><b>「状态」列</b>：池内按「实时重算空间」分档（≥100%严重低估、≥50%低估、≥25%偏低估、≥-20%合理估值、≥-33%偏高估、≥-50%高估、其余严重高估），<b>鼠标悬停徽章可看到报告原始标签和原始空间 ddm_u</b>。机械重算未反映报告发布后的盈利下修/假设变化，请结合报告日期（超过180天标黄<span class="tag oldtag">老</span>老锚提示）和确定性星级判断胜率。</li>
+    <li><b>业务股权口径（详情页显示）</b>：业务价值 − 少数股东权益（剔除富余现金与股权投资），用于识别大额现金粉饰的表观低估。仅在首次评级（t=首）且明细加总与主估值字段偏差&lt;2%时计算；变动报告或口径偏差较大时不硬算。</li>
+    <li><b>池外股说明</b>：标注「费」的股票未纳入壹评级正式评级池，无壹评级 DDM/动态估值/4D/确定性星级，其核心依据为本地费雪15点考核 + Greenwald AV/EPV/GV 模型；其 A–E 档位可通过「估值状态」下拉筛选。</li>
+    <li><b>多股对比</b>：搜索框支持空格分隔多个关键词（如 <code>神火 春立 西矿</code> 或 <code>688809 000933</code>），命中任一即显示，方便把自选股并排比较。</li>
+  </ul>
+</div>
 <table>
 <thead><tr>
   <th onclick="sortBy('n')">名称</th><th onclick="sortBy('ind')" class="hide-m">行业</th>
-  <th onclick="sortBy('d')">日期</th><th onclick="sortBy('ddm')">DDM(亿)</th>
-  <th onclick="sortBy('mc')" class="hide-m">市值(亿)</th><th onclick="sortBy('up')">低估%</th>
-  <th onclick="sortBy('m')" class="hide-m">护城河</th><th onclick="sortBy('cert')">确定性</th>
+  <th onclick="sortBy('d')">日期</th><th onclick="sortBy('val')" title="模型目标估值市值：DDM / PB / GV">估值(亿)</th>
+  <th onclick="sortBy('mc')" class="hide-m">市值(亿)</th><th onclick="sortBy('up')" title="按最新市值(2026-12-31)重算的估值空间">上行空间</th>
+  <th onclick="sortBy('m')" class="hide-m">护城河</th><th onclick="sortBy('cert')" class="hide-m">确定性</th>
+  <th onclick="sortBy('status')">状态</th>
   <th onclick="sortBy('fish')">费雪</th>
 </tr></thead>
-<tbody id="tb"></tbody>
+<tbody id="tb"><tr><td colspan="10" style="text-align:center;padding:24px;color:#8b949e">数据加载中…</td></tr></tbody>
 </table>
+<div id="pager"></div>
 <div id="overlay" onclick="closePanel()"></div>
 <div id="panel"><span class="close" onclick="closePanel()">✕</span><div id="panelBody"></div></div>
+
 <script>
 function startApp(){
 if(typeof DATA==='undefined' || !DATA.stocks) throw new Error('DATA 未就绪');
-let sortKey='up', sortDir=-1;
+let sortKey='up', sortDir=-1, page=1;
 const certOf = c => { const d=DATA.details[c]; return d&&d.certainty&&d.certainty.stars?d.certainty.stars:0; };
 const fisherOf = c => (typeof FISHER!=='undefined' && FISHER[c]) || null;
 const fishCell = c => { const f=fisherOf(c); if(!f) return '<span style="color:#484f58">—</span>';
   return `<span style="color:#3fb950;font-weight:700">${f.ok}✓</span> <span style="color:#d29922">${f.mid}△</span> `+(f.no?`<span style="color:#f85149;font-weight:700">${f.no}✗</span>`:'<span style="color:#3fb950;font-weight:700">0✗</span>'); };
 const fmtS = s => { if(!s) return '<span style="color:#484f58">—</span>'; const f=Math.floor(s), h=(s-f)>=0.5; return '<span class="star">'+'★'.repeat(f)+(h?'½':'')+'</span>'; };
-const badge = s => { if(!s) return ''; if(s.includes('低估')) return `<span class="badge b-low">${s}</span>`; if(s.includes('合理')) return `<span class="badge b-mid">合理</span>`; return `<span class="badge b-high">${s}</span>`; };
 const upCls = v => v==null?'':(v>=25?'up':(v<0?'down':'flat'));
+const fmt1 = v => v==null?'—':(v>0?'+':'')+v.toFixed(1)+'%';
 
-// 行业下拉
-[...new Set(DATA.stocks.map(s=>s.ind).filter(Boolean))].sort().forEach(i=>{
-  const o=document.createElement('option'); o.textContent=i; document.getElementById('fInd').appendChild(o);
-});
-document.getElementById('meta').textContent = `共 ${DATA.count} 只 · 数据更新 ${DATA.updated} · 费雪考核 ${typeof FISHER!=='undefined'?Object.keys(FISHER).length:0} 张（含池外${DATA.stocks.filter(s=>s.pool==='out').length}） · 来源：第一财经壹评级 + 费雪十五要点`;
-
-function filtered(){
-  const q=document.getElementById('q').value.trim().toLowerCase();
-  const fs=document.getElementById('fStatus').value;
-  const fc=parseFloat(document.getElementById('fCert').value);
-  const fi=document.getElementById('fInd').value;
-  const ff=document.getElementById('fFish').value;
-  return DATA.stocks.filter(s=>{
-    if(q && !(s.n.toLowerCase().includes(q)||s.c.toLowerCase().includes(q)||s.ind.toLowerCase().includes(q))) return false;
-    if(fs && s.ddm_s!==fs) return false;
-    if(fc && certOf(s.c)<fc) return false;
-    if(fi && s.ind!==fi) return false;
-    if(ff==='1' && !fisherOf(s.c)) return false;
-    if(ff==='10' && (fisherOf(s.c)||{ok:0}).ok<10) return false;
-    if(ff==='12' && (fisherOf(s.c)||{ok:0}).ok<12) return false;
-    if(ff==='-1' && !(fisherOf(s.c)||{no:0}).no) return false;
-    if(ff==='out' && s.pool!=='out') return false;
-    return true;
-  });
+function collRow(f, mode){
+  if(!f || !f.coll) return null;
+  if(mode==='gv') return f.coll.find(r => String(r[0]).indexOf('含增长')===0 && String(r[0]).indexOf('GV')>=0) || null;
+  if(mode==='epv') return f.coll.find(r => String(r[0]).indexOf('零增长EPV')===0) || null;
+  if(mode==='av') return f.coll.find(r => String(r[0]).indexOf('AV')>=0) || null;
+  if(mode==='floor') return f.coll.find(r => String(r[0]).indexOf('EPV_floor')===0) || null;
+  return null;
 }
-function sortBy(k){ if(sortKey===k) sortDir*=-1; else {sortKey=k; sortDir=k==='n'||k==='d'?1:-1;} render(); }
-function render(){
-  let arr=filtered();
-  arr.sort((a,b)=>{
-    let va = sortKey==='cert'?certOf(a.c):(sortKey==='fish'?(fisherOf(a.c)?fisherOf(a.c).ok:null):a[sortKey]);
-    let vb = sortKey==='cert'?certOf(b.c):(sortKey==='fish'?(fisherOf(b.c)?fisherOf(b.c).ok:null):b[sortKey]);
-    if(va==null) return 1; if(vb==null) return -1;
-    return (va>vb?1:va<vb?-1:0)*sortDir;
-  });
-  document.getElementById('tb').innerHTML = arr.slice(0,1000).map(s=>`<tr onclick="openPanel('${s.c}')">
-    <td><span class="name">${s.n}</span><span style="color:#484f58;font-size:11px"> ${s.t}</span></td>
-    <td class="hide-m" style="color:#8b949e">${s.ind}</td>
-    <td style="color:#8b949e;font-size:11.5px">${s.d?s.d.slice(2):''}</td>
-    <td>${s.ddm?s.ddm.toLocaleString():'—'}</td>
-    <td class="hide-m" style="color:#8b949e">${s.mc?s.mc.toLocaleString():'—'}</td>
-    <td class="${upCls(s.up)}">${s.up!=null?(s.up>0?'+':'')+s.up.toFixed(0)+'%':'—'}</td>
-    <td class="hide-m">${fmtS(s.m)}</td>
-    <td>${fmtS(certOf(s.c))}</td>
-    <td>${fishCell(s.c)}</td></tr>`).join('');
+function collNum(row){
+  if(!row) return null;
+  const m = String(row[1]).replace(/,/g,'').match(/-?\d+(?:\.\d+)?/);
+  if(!m) return null;
+  const v = parseFloat(m[0]);
+  return (v>0) ? v : null; // 0值代表模型失效/截断（如万科EPV=0），按无有效估值处理
+}
+function gvOf(s){ return s.pool==='out' ? collNum(collRow(fisherOf(s.c), 'gv')) : null; }
+function valOf(s){ // 模型目标市值（用于排序与显示）
+  if(s.pool==='out') return gvOf(s);
+  if(s.ddm!=null) return s.ddm;
+  return (s.dyn!=null ? s.dyn : null);
+}
+function methodTag(s){
+  if(s.pool==='out') return 'GV';
+  return s.ddm!=null ? 'DDM' : (s.dyn!=null ? 'PB' : '');
+}
+function liveUp(s){ // 统一按当前 s.mc 实时重算
+  const v = valOf(s);
+  return (v!=null && v>0 && s.mc>0) ? (v/s.mc - 1)*100 : null;
+}
+function liveBand(u){ // 与429只原报告 ddm_u→ddm_s 分档边界一致
+  if(u==null) return '';
+  return u>=100?'严重低估':u>=50?'低估':u>=25?'偏低估':u>=-20?'合理估值':u>=-33?'偏高估':u>=-50?'高估':'严重高估';
+}
+function statusText(s){ return s.pool==='out' ? (s.ddm_s||'池外') : (liveBand(liveUp(s)) || s.ddm_s || '—'); }
+function statusBadge(s){
+  const t = statusText(s);
+  if(s.pool==='out') return `<span class="badge b-gw" title="Greenwald模型分层（按最新市值重算空间 ${fmt1(liveUp(s))}）">${t}</span>`;
+  const orig = s.ddm_s || s.dyn_s || '—';
+  const origUp = s.ddm_u!=null ? ('+'+s.ddm_u+'%') : '未单列';
+  const u = liveUp(s);
+  const cls = (u!=null && u>=25) ? 'b-low' : ((u!=null && u<0) ? 'b-high' : 'b-mid');
+  const tip = `原报告标签：${orig}（原报告空间 ${origUp}，报告日 ${s.d}）\n当前按12-31市值实时重算空间：${fmt1(u)}`;
+  return `<span class="badge ${cls}" title="${tip}">${t}</span>`;
+}
+function isOldAnchor(s){
+  if(s.pool==='out' || !s.d) return false;
+  const t = new Date(s.d+'T00:00:00').getTime();
+  if(isNaN(t)) return false;
+  return (Date.now() - t) > 180*24*3600*1000;
+}
+// 业务股权口径（与 clean_ppt_cross.py 完全同公式与同容差保护）
+function bizEqOf(s, d){
+  if(s.pool==='out' || s.t!=='首' || !s.ddm) return null;
+  const rows = (d && d.ddm) || [];
+  if(!rows.length) return null;
+  const tot = rows.filter(r => r && typeof r==='object' && (String(r.biz||'').includes('整体') || String(r.biz||'').includes('合计')));
+  let bizEq = null;
+  if(!tot.length){
+    let bv=0, tv=0, mn=0, hasBv=false;
+    rows.forEach(r => { if(typeof r.business_value==='number'){ bv+=r.business_value; hasBv=true; } if(typeof r.total==='number') tv+=r.total; if(typeof r.minority==='number') mn+=r.minority; });
+    if(hasBv && Math.abs(tv - s.ddm)/s.ddm < 0.02) bizEq = bv - mn;
+  }else{
+    const r = tot[tot.length-1];
+    if(typeof r.total==='number' && Math.abs(r.total - s.ddm)/s.ddm < 0.02 && typeof r.business_value==='number'){
+      const mn = typeof r.minority==='number' ? r.minority : 0;
+      bizEq = r.business_value - mn;
+    }
+  }
+  return (bizEq!=null && bizEq>0) ? bizEq : null;
 }
 function mini(rows, cols, names){
   if(!rows||!rows.length) return '<p style="color:#484f58">（该报告无此板块）</p>';
   return `<table class="mini"><thead><tr>${names.map(n=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${
     rows.map(r=>`<tr>${cols.map(c=>{let v=r[c]; if(v==null)v='—'; else if(typeof v==='number')v=v.toLocaleString(); return `<td>${v}</td>`;}).join('')}</tr>`).join('')}</tbody></table>`;
 }
+
+// 行业下拉
+[...new Set(DATA.stocks.map(s=>s.ind).filter(Boolean))].sort().forEach(i=>{
+  const o=document.createElement('option'); o.textContent=i; o.value=i; document.getElementById('fInd').appendChild(o);
+});
+const byCode = {};
+DATA.stocks.forEach(s => byCode[s.c] = s);
+
+document.getElementById('meta').textContent = `共 ${DATA.count} 只 · 市值基准 2026-12-31 · 数据更新 ${DATA.updated} · 费雪考核 ${typeof FISHER!=='undefined'?Object.keys(FISHER).length:0} 张（含池外${DATA.stocks.filter(s=>s.pool==='out').length}） · 来源：第一财经壹评级 + 费雪十五要点`;
+
+let debounceTimer = null;
+document.getElementById('q').addEventListener('input', () => {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => { page = 1; render(); }, 150);
+});
+function onFilterChange(){ page = 1; render(); }
+function toggleLegend(force){
+  const el = document.getElementById('legendPanel');
+  const show = force!==undefined ? force : (el.style.display!=='block');
+  el.style.display = show ? 'block' : 'none';
+}
+function sortBy(k){ if(sortKey===k) sortDir*=-1; else {sortKey=k; sortDir=k==='n'||k==='d'?1:-1;} page=1; render(); }
+function setPage(p){ page = p; render(); }
+
+function filtered(){
+  const raw = document.getElementById('q').value.trim().toLowerCase();
+  const qs = raw ? raw.split(/\s+/).filter(Boolean) : [];
+  const poolSel=document.getElementById('poolSel').value;
+  const fs=document.getElementById('fStatus').value;
+  const fc=parseFloat(document.getElementById('fCert').value);
+  const fi=document.getElementById('fInd').value;
+  const ff=document.getElementById('fFish').value;
+  return DATA.stocks.filter(s=>{
+    if(qs.length && !qs.some(q => s.n.toLowerCase().includes(q)||s.c.toLowerCase().includes(q)||s.ind.toLowerCase().includes(q))) return false;
+    if(poolSel==='in' && s.pool==='out') return false;
+    if(poolSel==='out' && s.pool!=='out') return false;
+    if(fs && statusText(s)!==fs) return false;
+    if(fc && certOf(s.c)<fc) return false;
+    if(fi && s.ind!==fi) return false;
+    if(ff==='1' && !fisherOf(s.c)) return false;
+    if(ff==='10' && (fisherOf(s.c)||{ok:0}).ok<10) return false;
+    if(ff==='12' && (fisherOf(s.c)||{ok:0}).ok<12) return false;
+    if(ff==='-1' && !(fisherOf(s.c)||{no:0}).no) return false;
+    return true;
+  });
+}
+
+function render(){
+  let arr=filtered();
+  const dir = sortDir;
+  arr.sort((a,b)=>{
+    let va, vb;
+    switch(sortKey){
+      case 'cert': va=certOf(a.c); vb=certOf(b.c); break;
+      case 'fish': va=fisherOf(a.c)?fisherOf(a.c).ok:null; vb=fisherOf(b.c)?fisherOf(b.c).ok:null; break;
+      case 'up': va=liveUp(a); vb=liveUp(b); break;
+      case 'val': va=valOf(a); vb=valOf(b); break;
+      case 'status': va=liveUp(a); vb=liveUp(b); break;
+      default: va=a[sortKey]; vb=b[sortKey];
+    }
+    if(va==null && vb==null) return 0;
+    if(va==null) return 1; if(vb==null) return -1;
+    if(typeof va==='string' || typeof vb==='string') return String(va).localeCompare(String(vb), 'zh')*dir;
+    return (va>vb?1:va<vb?-1:0)*dir;
+  });
+  const ps = parseInt(document.getElementById('pageSize').value, 10) || 0;
+  const total = arr.length;
+  const pages = ps ? Math.max(1, Math.ceil(total/ps)) : 1;
+  if(page > pages) page = pages;
+  const view = ps ? arr.slice((page-1)*ps, page*ps) : arr;
+
+  document.getElementById('tb').innerHTML = view.map(s=>{
+    const v = valOf(s), mt = methodTag(s), u = liveUp(s);
+    const oldHtml = isOldAnchor(s) ? `<span class="tag oldtag" title="报告发布于 ${s.d}，距最新市值基准已超过180天，估值锚较旧，注意假设时效">老</span>` : '';
+    const valHtml = v!=null ? `${v.toLocaleString()}<span class="tag">${mt}</span>` : '—';
+    const upTip = s.pool==='out'
+      ? `按12-31最新市值重算的GV安全垫（模型GV ${v!=null?v.toFixed(1):'—'}亿 / 市值 ${s.mc}亿）。原卡静态安全垫字段为 ${s.up!=null?s.up+'%':'—'}`
+      : (s.ddm!=null ? `按12-31市值重算DDM空间（${s.ddm}亿 / ${s.mc}亿）。原报告标签：${s.ddm_s||'—'}，原空间 ${s.ddm_u!=null?'+'+s.ddm_u+'%':'—'}` : `按12-31市值重算的PB/分部估值空间（目标 ${s.dyn}亿 / 市值 ${s.mc}亿），原报告标签：${s.dyn_s||'—'}`);
+    return `<tr onclick="openPanel('${s.c}')">
+      <td><span class="name">${s.n}</span><span style="color:#484f58;font-size:11px"> ${s.t}</span>${oldHtml}</td>
+      <td class="hide-m" style="color:#8b949e">${s.ind}</td>
+      <td style="color:#8b949e;font-size:11.5px">${s.d?s.d.slice(2):''}</td>
+      <td>${valHtml}</td>
+      <td class="hide-m" style="color:#8b949e">${s.mc?s.mc.toLocaleString():'—'}</td>
+      <td class="${upCls(u)}" title="${upTip}">${u!=null?(u>0?'+':'')+u.toFixed(1)+'%':'—'}</td>
+      <td class="hide-m">${fmtS(s.m)}</td>
+      <td class="hide-m">${fmtS(certOf(s.c))}</td>
+      <td>${statusBadge(s)}</td>
+      <td>${fishCell(s.c)}</td></tr>`;
+  }).join('') || '<tr><td colspan="10" style="text-align:center;padding:20px;color:#8b949e">无匹配结果</td></tr>';
+
+  document.getElementById('pager').innerHTML = ps
+    ? `<button class="pg" ${page<=1?'disabled':''} onclick="setPage(1)">首页</button> <button class="pg" ${page<=1?'disabled':''} onclick="setPage(${page-1})">上一页</button> <span>第 ${page} / ${pages} 页 · 筛选命中 ${total} 只</span> <button class="pg" ${page>=pages?'disabled':''} onclick="setPage(${page+1})">下一页</button> <button class="pg" ${page>=pages?'disabled':''} onclick="setPage(${pages})">末页</button>`
+    : `<span>全部显示 ${total} 只（已取消 1000 条硬截断）</span>`;
+}
+
 function openPanel(code){
-  const s=DATA.stocks.find(x=>x.c===code); const d=DATA.details[code]||{};
-  // ---- 池外（费雪十五要点）精简面板 ----
-  if(s && s.pool==='out'){
-    const f=fisherOf(code);
-    const gwCollV=(lbl)=>{const r=(f&&f.coll||[]).find(x=>x[0]===lbl);return r?r[1]:''};
-    const gwEpvStr=gwCollV('零增长EPV'), gwGvStr=gwCollV('含增长价值GV');
-    const fvCls = v => v[0]==='✓'?'#3fb950':(v[0]==='✗'?'#f85149':'#d29922');
-    const fishHtml = f ? `
-    <div class="sec"><h3>🎯 费雪十五要点考核（${f.date}）</h3>
-    <p><b style="color:#3fb950">${f.ok}✓</b> / <b style="color:#d29922">${f.mid}△</b> / <b style="color:#f85149">${f.no}✗</b></p>
-    <table class="mini"><thead><tr><th>#</th><th>要点</th><th>判定</th></tr></thead><tbody>
-    ${f.rows.map(r=>`<tr><td>${r.n}</td><td style="text-align:left;white-space:normal">${r.point}</td><td style="color:${fvCls(r.v)};font-weight:700">${r.v}</td></tr>`).join('')}
-    </tbody></table>
-    <details style="margin-top:8px"><summary style="cursor:pointer;color:#58a6ff;font-size:12px">证据明细与估值碰撞（展开）</summary>
-    <ul style="margin-top:6px">${f.rows.map(r=>`<li><b>${r.n}.${r.point}</b> <span style="color:${fvCls(r.v)}">${r.v}</span> ${r.ev}</li>`).join('')}</ul>
-    ${f.coll&&f.coll.length?`<table class="mini" style="margin-top:6px"><tbody>${f.coll.map(r=>`<tr><td style="text-align:left;white-space:normal;min-width:70px"><b>${r[0]}</b></td><td style="text-align:left;white-space:normal">${r[1]}</td><td style="text-align:left;white-space:normal;color:#8b949e">${r[2]||''}</td></tr>`).join('')}</tbody></table>`:''}
-    </details>
-    </div>` : '<div class="sec"><h3>🎯 费雪十五要点考核</h3><p style="color:#484f58">（暂无卡片）</p></div>';
-    document.getElementById('panelBody').innerHTML = `
-    <h2>${s.n} <span style="font-size:13px;color:#8b949e">${code}</span></h2>
-    <div class="sub">${s.ind} · 池外·费雪+Greenwald ${s.d} · 最新市值 ${s.mc?s.mc.toLocaleString():'—'}亿${gwEpvStr?' · EPV '+gwEpvStr+'亿(GV '+(gwGvStr||'—')+'亿)':''}${s.up!=null?' · GV安全垫 '+(s.up>0?'+':'')+s.up.toFixed(1)+'%':''} · <span style="color:#d29922">${s.ddm_s||''}</span></div>
-    <div class="sec"><h3>核心结论</h3><p>${s.concl||'—'}</p></div>
-    ${fishHtml}
-    <div class="sec"><h3>说明</h3><p style="color:#8b949e;font-size:12px">该标的未纳入壹评级池内（无壹评级DDM/动态估值/四维评级/确定性星级）。上方费雪十五要点为本地Greenwald模型(AV/EPV/EPV_floor/GV)+人工取证；市值基准日：2027-01-01核查批次为2026-12-31收盘，其余批次见核查日期；安全垫 = 含增长估值GV（无增长溢价时等于EPV）相对市值空间，非壹评级DDM空间。</p></div>`;
-    document.getElementById('panel').style.display='block';
-    document.getElementById('overlay').style.display='block';
-    return;
-  }
-  const cert=d.certainty;
-  const f=fisherOf(code);
-  const fvCls = v => v[0]==='✓'?'#3fb950':(v[0]==='✗'?'#f85149':'#d29922');
+  const s = byCode[code];
+  if(!s) return;
+  const d = DATA.details[code] || {};
+  const cert = d.certainty || null;
+  const f = fisherOf(code);
+  const fvCls = v => v && v[0]==='✓'?'#3fb950':(v && v[0]==='✗'?'#f85149':'#d29922');
+  const u = liveUp(s);
+
+  // 费雪区块（池内/池外共用增强版：补 f.summary 一句话总结）
   const fishHtml = f ? `
-    <div class="sec"><h3>🎯 费雪十五要点考核（${f.date}）</h3>
+    <div class="sec"><h3>🎯 费雪十五要点考核（${f.date||'—'}）</h3>
     <p><b style="color:#3fb950">${f.ok}✓</b> / <b style="color:#d29922">${f.mid}△</b> / <b style="color:#f85149">${f.no}✗</b>${f.pos?` · 仓位定位：<b style="color:#58a6ff">${f.pos}</b>`:''}</p>
+    ${f.summary?`<p style="background:#161b22;border-left:3px solid #d29922;padding:7px 10px;border-radius:4px;margin-top:6px;color:#e6edf3">${f.summary}</p>`:''}
     <table class="mini"><thead><tr><th>#</th><th>要点</th><th>判定</th></tr></thead><tbody>
     ${f.rows.map(r=>`<tr><td>${r.n}</td><td style="text-align:left;white-space:normal">${r.point}</td><td style="color:${fvCls(r.v)};font-weight:700">${r.v}</td></tr>`).join('')}
     </tbody></table>
@@ -183,6 +320,55 @@ function openPanel(code){
     </details>
     ${f.concl?`<p style="margin-top:8px;background:#161b22;border-left:3px solid #58a6ff;padding:8px 10px;border-radius:4px">${f.concl}</p>`:''}
     </div>` : '';
+
+  if(s && s.pool==='out'){
+    const avR = collRow(f,'av'), epvR = collRow(f,'epv'), flR = collRow(f,'floor'), gvR = collRow(f,'gv');
+    const epvV = collNum(epvR), gvV = gvOf(s);
+    const epvLive = (epvV && s.mc) ? (epvV/s.mc - 1)*100 : null;
+    const rowsSummary = [
+      ['资产价值 AV', avR?avR[1]:'—', avR?avR[2]:''],
+      ['零增长 EPV', epvR?epvR[1]:'—', (epvLive!=null?`按最新市值安全垫 ${fmt1(epvLive)}；`:'')+(epvR?epvR[2]:'')],
+      ['周期压力 EPV_floor', flR?flR[1]:'—', flR?flR[2]:''],
+      ['含增长价值 GV', gvR?gvR[1]:'—', (u!=null?`按最新市值GV安全垫 ${fmt1(u)}；`:'')+(gvR?gvR[2]:'')],
+    ];
+    document.getElementById('panelBody').innerHTML = `
+    <h2>${s.n} <span style="font-size:13px;color:#8b949e">${code}</span></h2>
+    <div class="sub">${s.ind} · 池外·费雪+Greenwald（卡核查 ${s.d}） · 最新市值 ${s.mc?s.mc.toLocaleString():'—'}亿（2026-12-31收盘） · <span class="badge b-gw">${s.ddm_s||''}</span></div>
+    <div class="sec"><h3>🧮 Greenwald 估值总览（按最新市值实时重算）</h3>
+      <table class="mini"><thead><tr><th>估值层次</th><th>数值(亿)</th><th>实时安全垫与模型说明</th></tr></thead><tbody>
+      ${rowsSummary.map(r=>`<tr><td style="white-space:nowrap"><b>${r[0]}</b></td><td style="white-space:nowrap;font-weight:700;color:#e6edf3">${r[1]}</td><td style="text-align:left;color:#8b949e">${r[2]}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="kv">
+        <div><div class="k">EPV 安全垫（最新市值口径）</div><div class="v ${upCls(epvLive)}">${fmt1(epvLive)}</div></div>
+        <div><div class="k">GV 安全垫（列表显示口径）</div><div class="v ${upCls(u)}">${fmt1(u)}</div></div>
+      </div>
+    </div>
+    <div class="sec"><h3>核心结论</h3><p>${s.concl||'—'}</p></div>
+    ${fishHtml}
+    <div class="sec"><h3>说明</h3><p style="color:#8b949e;font-size:12px">该标的未纳入壹评级池内（无壹评级DDM/动态估值/四维评级/确定性星级）。上方估值基于本地Greenwald模型（10%折现率、正常化利润口径），卡片定性证据来自公司公告与财报；上方安全垫已统一按2026-12-31收盘市值实时重算（碰撞表内的文字百分比为各批次卡片制作日市值口径，二者不同属正常）。</p></div>`;
+    document.getElementById('panel').style.display='block';
+    document.getElementById('overlay').style.display='block';
+    return;
+  }
+
+  // 池内面板：估值与空间对照卡
+  const isDdm = s.ddm!=null;
+  const targetV = valOf(s);
+  const origTag = s.ddm_s || s.dyn_s || '—';
+  const origUpStr = s.ddm_u!=null ? ('+'+s.ddm_u+'%') : '报告未单列';
+  const beq = bizEqOf(s, d);
+  const beqUp = (beq!=null && s.mc>0) ? (beq/s.mc-1)*100 : null;
+  let detailNote = '';
+  const drows = d.ddm || [];
+  const totR = drows.filter(r => r && (String(r.biz||'').includes('整体') || String(r.biz||'').includes('合计')));
+  if(isDdm && totR.length){
+    const lastTot = totR[totR.length-1].total;
+    if(typeof lastTot==='number' && Math.abs(lastTot - s.ddm)/s.ddm >= 0.02){
+      detailNote = `<p style="color:#d29922;font-size:11.5px;margin-top:6px">注：明细表「公司整体」总价值为 ${lastTot} 亿，与列表主估值字段 ${s.ddm} 亿存在约 ${((lastTot/s.ddm-1)*100).toFixed(1)}% 口径差异（可能来自摘要表调整项/可转债稀释等）。上方实时空间按主字段 ${s.ddm} 亿计算。</p>`;
+    }
+  }
+  const origTagHtml = isDdm ? badgeHtml(origTag) : badgeHtml(origTag);
+
   const ac=d.assumption_compare;
   const acHtml = ac ? `
     <div class="sec"><h3>📈 假设演变（首次 vs 变动）</h3>
@@ -190,13 +376,26 @@ function openPanel(code){
     ${ac.first_assumptions?`<details style="margin-top:8px"><summary style="cursor:pointer;color:#58a6ff;font-size:12px">首次报告假设（展开）</summary><p style="white-space:pre-line;margin-top:6px">${ac.first_assumptions}</p></details>`:''}
     ${ac.change_assumptions?`<details style="margin-top:6px"><summary style="cursor:pointer;color:#58a6ff;font-size:12px">变动报告假设调整（展开）</summary><p style="white-space:pre-line;margin-top:6px">${ac.change_assumptions}</p></details>`:''}
     </div>` : '';
+
   document.getElementById('panelBody').innerHTML = `
     <h2>${s.n} <span style="font-size:13px;color:#8b949e">${code}</span></h2>
-    <div class="sub">${s.ind} · ${s.t==='变'?'评级变动':'首次评级'} ${s.d} · DDM ${s.ddm}亿 ${badge(s.ddm_s)} · 最新市值 ${s.mc?s.mc.toLocaleString():'—'}亿</div>
+    <div class="sub">${s.ind} · ${s.t==='变'?'评级变动':'首次评级'} ${s.d} · 最新市值 ${s.mc?s.mc.toLocaleString():'—'}亿（2026-12-31收盘）</div>
+    <div class="sec"><h3>📐 估值与空间对照（报告原口径 vs 最新市值）</h3>
+      <div class="kv">
+        <div><div class="k">${isDdm?'DDM 目标市值':'PB/分部目标市值（原动态估值栏）'}</div><div class="v">${targetV!=null?targetV.toLocaleString():'—'} 亿</div></div>
+        <div><div class="k">当前总市值（2026-12-31）</div><div class="v">${s.mc!=null?s.mc.toLocaleString():'—'} 亿</div></div>
+        <div><div class="k">按最新市值实时重算空间</div><div class="v ${upCls(u)}">${fmt1(u)} ${statusBadge(s)}</div></div>
+        <div><div class="k">原报告发布时空间 / 标签</div><div class="v" style="font-size:14px;color:#c9d1d9">${origUpStr} · ${origTagHtml}</div></div>
+        ${beq!=null?`<div style="grid-column:span 2"><div class="k">业务股权口径（剔除富余现金/长投，扣少数股东）</div><div class="v" style="font-size:14px">业务股权价值 <span style="color:#58a6ff">${beq.toLocaleString()}</span> 亿 → 对应市值空间 <span class="${upCls(beqUp)}">${fmt1(beqUp)}</span></div></div>`:''}
+      </div>
+      ${!isDdm?'<p style="color:#8b949e;font-size:11.5px;margin-top:6px">银保公司采用 PB/分部估值法，目标市值原载于报告动态估值栏；原报告空间百分比未统一提取（上方原标签为报告时点状态）。</p>':''}
+      ${isOldAnchor(s)?`<p style="color:#d29922;font-size:11.5px;margin-top:6px">⏳ 老锚提示：本报告发布于 ${s.d}，距今超180天。实时空间是用当时模型目标市值除以今日股价机械计算，未反映之后的盈利下修/行业变化，请结合确定性星级审慎参考。</p>`:''}
+      ${detailNote}
+    </div>
     <div class="sec"><h3>四维评分</h3><p>成长 ${s.g??'—'}⭐ · 盈利 ${s.p??'—'}⭐ · 格局 ${s.i??'—'}⭐ · 护城河 ${s.m??'—'}⭐</p></div>
     <div class="sec"><h3>估值确定性</h3>${cert?`<p class="cert-stars">${'★'.repeat(Math.floor(cert.stars))}${cert.stars%1?'½':''}<span style="font-size:12px;color:#8b949e">（${cert.stars}星）</span></p><p>${cert.note||''}</p>`:'<p style="color:#484f58">（该报告无此板块）</p>'}</div>
     ${fishHtml}
-    <div class="sec"><h3>核心结论</h3><p>${s.concl||'—'}</p></div>
+    <div class="sec"><h3>核心结论（报告原文，含发布时点空间）</h3><p>${s.concl||'—'}</p></div>
     ${acHtml}
     <div class="sec"><h3>DDM分业务（亿）</h3>${mini(d.ddm,['biz','forecast','perpetual','business_value','total'],['业务','预测期','永续期','业务价值','总价值'])}</div>
     <div class="sec"><h3>动态估值参数</h3>${mini(d.dynamic_params,['biz','cagr','industry_pattern','moat_sustain','discount','multiple','effective_profit'],['业务','CAGR%','格局','护城河','贴现%','倍数','有效盈利'])}</div>
@@ -206,9 +405,22 @@ function openPanel(code){
   document.getElementById('panel').style.display='block';
   document.getElementById('overlay').style.display='block';
 }
+function badgeHtml(s){ if(!s) return ''; if(s.includes('低估')) return `<span class="badge b-low">${s}</span>`; if(s.includes('合理')) return `<span class="badge b-mid">${s}</span>`; return `<span class="badge b-high">${s}</span>`; }
 function closePanel(){ document.getElementById('panel').style.display='none'; document.getElementById('overlay').style.display='none'; }
+
+// 表头吸顶自适应（解决筛选栏折行后表头错位）
+function syncHeaderHeight(){
+  const h = document.getElementById('topbar');
+  if(h) document.documentElement.style.setProperty('--hh', h.offsetHeight + 'px');
+}
+if(window.addEventListener){
+  window.addEventListener('resize', syncHeaderHeight);
+  setTimeout(syncHeaderHeight, 50);
+}
 window.sortBy=sortBy; window.render=render; window.openPanel=openPanel; window.closePanel=closePanel;
+window.setPage=setPage; window.onFilterChange=onFilterChange; window.toggleLegend=toggleLegend;
 render();
+if(typeof document !== 'undefined' && document.documentElement && document.getElementById('topbar')) syncHeaderHeight();
 }
 
 // 非阻塞加载器：优先 jsDelivr 固定 commit（防 Pages 大文件直连断流），12s 超时自动回退本地文件；费雪失败不阻塞主表
@@ -227,11 +439,11 @@ function injectScript(src, timeoutMs){
 }
 async function loadDataFile(file, checkFn){
   const sources = [CDN_BASE + file, './' + file + '?v=20270101'];
-  let lastErr = null, usedUrl = '';
+  let lastErr = null;
   for(const u of sources){
     try{
       await injectScript(u, u.startsWith('http') ? 12000 : 25000);
-      if(checkFn()){ usedUrl = u; return u; }
+      if(checkFn()) return u;
     }catch(e){ lastErr = e; }
   }
   throw lastErr || new Error(file + ' 未就绪');
